@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calorie Calculator</title>
+  <style>
+    body{font-family:Arial, sans-serif; background:#f6f7fb; margin:0; padding:20px;}
+    .card{max-width:760px; margin:0 auto; background:#fff; border-radius:14px; padding:20px; box-shadow:0 8px 25px rgba(0,0,0,.08);}
+    h1{margin:0 0 10px;}
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+    label{font-size:14px; color:#333;}
+    input, select{width:100%; padding:10px; border:1px solid #ddd; border-radius:10px; font-size:14px;}
+    button{width:100%; padding:12px; border:0; border-radius:12px; font-size:16px; cursor:pointer; background:#2b6cff; color:white;}
+    button:hover{opacity:.95;}
+    .result{margin-top:16px; padding:14px; background:#f1f5ff; border-radius:12px;}
+    .small{color:#555; font-size:13px; line-height:1.4;}
+    .row{display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed rgba(0,0,0,.1);}
+    .row:last-child{border-bottom:none;}
+    .k{color:#333;}
+    .v{font-weight:bold;}
+    @media (max-width:650px){ .grid{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Calorie Calculator</h1>
+    <p class="small">
+      This uses the <b>Mifflin–St Jeor</b> formula for BMR + activity multiplier (TDEE).
+      It gives you maintenance calories + cut/bulk targets.
+    </p>
+
+    <div class="grid">
+      <div>
+        <label>Age</label>
+        <input type="number" id="age" value="25" min="10" max="100"/>
+      </div>
+      <div>
+        <label>Sex</label>
+        <select id="sex">
+          <option value="male" selected>Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Height (cm)</label>
+        <input type="number" id="height" value="176" min="100" max="250"/>
+      </div>
+      <div>
+        <label>Weight (kg)</label>
+        <input type="number" id="weight" value="81.7" step="0.1" min="30" max="300"/>
+      </div>
+
+      <div>
+        <label>Activity level</label>
+        <select id="activity">
+          <option value="1.2">Sedentary (little/no exercise)</option>
+          <option value="1.375">Light (1–3 days/week)</option>
+          <option value="1.55" selected>Moderate (3–5 days/week)</option>
+          <option value="1.725">Very active (6–7 days/week)</option>
+          <option value="1.9">Athlete (very hard training)</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Goal</label>
+        <select id="goal">
+          <option value="cut">Lose fat (cut)</option>
+          <option value="maintain" selected>Maintain</option>
+          <option value="bulk">Gain muscle (bulk)</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <button onclick="calculate()">Calculate</button>
+    </div>
+
+    <div id="out" class="result" style="display:none;"></div>
+
+    <p class="small" style="margin-top:14px;">
+      Tip: track your weight for 2 weeks. If it’s not moving as expected, adjust calories by ±100–200/day.
+    </p>
+  </div>
+
+  <script>
+    function round(n){ return Math.round(n); }
+
+    function calculate(){
+      const age = Number(document.getElementById("age").value);
+      const sex = document.getElementById("sex").value;
+      const height = Number(document.getElementById("height").value);
+      const weight = Number(document.getElementById("weight").value);
+      const activity = Number(document.getElementById("activity").value);
+      const goal = document.getElementById("goal").value;
+
+      if(!age || !height || !weight){
+        alert("Please fill all fields.");
+        return;
+      }
+
+      // Mifflin–St Jeor BMR
+      // Men: 10W + 6.25H - 5A + 5
+      // Women: 10W + 6.25H - 5A - 161
+      let bmr = 10*weight + 6.25*height - 5*age + (sex === "male" ? 5 : -161);
+
+      // TDEE
+      const tdee = bmr * activity;
+
+      // Targets
+      const cut = tdee * 0.80;   // ~20% deficit
+      const mildCut = tdee * 0.90; // ~10% deficit
+      const bulk = tdee * 1.10;  // ~10% surplus
+
+      let goalCalories = tdee;
+      if(goal === "cut") goalCalories = mildCut;      // safer default
+      if(goal === "bulk") goalCalories = bulk;
+
+      const out = document.getElementById("out");
+      out.style.display = "block";
+      out.innerHTML = `
+        <div class="row"><span class="k">BMR (resting calories)</span><span class="v">${round(bmr)} kcal/day</span></div>
+        <div class="row"><span class="k">Maintenance (TDEE)</span><span class="v">${round(tdee)} kcal/day</span></div>
+        <div class="row"><span class="k">Cut (10% deficit)</span><span class="v">${round(mildCut)} kcal/day</span></div>
+        <div class="row"><span class="k">Cut (20% deficit)</span><span class="v">${round(cut)} kcal/day</span></div>
+        <div class="row"><span class="k">Lean bulk (10% surplus)</span><span class="v">${round(bulk)} kcal/day</span></div>
+        <div class="row"><span class="k">Selected goal target</span><span class="v">${round(goalCalories)} kcal/day</span></div>
+        <p class="small" style="margin:10px 0 0;">
+          If your goal is fat loss while keeping muscle: choose the <b>10% deficit</b> first and keep protein high + lift weights.
+        </p>
+      `;
+    }
+
+    // auto-calc on load
+    calculate();
+  </script>
+</body>
+</html>
